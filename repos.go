@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,7 +30,7 @@ func HandlePrivateRepos() {
 			if scanner.Text() == "y" || scanner.Text() == "Y" {
 				fmt.Println("Executing log in")
 
-				err = handleInteractiveLogin()
+				err = HandleInteractiveLogin()
 				if err != nil {
 					fmt.Printf("Error while logging in %s", err)
 					os.Exit(1)
@@ -50,7 +51,18 @@ func HandlePrivateRepos() {
 }
 
 func HandlePublicRepos() {
-	req, err := makeGetRequest(UserRepos)
+	GetUserToken()
+	username := ""
+	if username == "" {
+		fmt.Print("No token for github found, please enter username to continue: ")
+		scanner := bufio.NewScanner(os.Stdin)
+
+		for scanner.Scan() {
+			username = strings.TrimSpace(string(scanner.Text()))
+			break
+		}
+	}
+	req, err := MakeGetRequest(UserRepos, username)
 	if err != nil {
 		fmt.Printf("request failed %s", err)
 	}
@@ -67,53 +79,19 @@ func HandlePublicRepos() {
 	body, err := io.ReadAll(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		fmt.Printf("Request for repos failed %s", resp.StatusCode)
+		fmt.Printf("Request for repos failed %d", resp.StatusCode)
 	}
-	fmt.Printf("Your repos: \n %s", body)
-}
+	var repos []Repo
 
-func handleInteractiveLogin() error {
-	cmd := exec.Command("gh", "auth", "login")
-
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	defer os.Stdin.Sync()
-	return cmd.Run()
-}
-
-func makeGetRequest(url string) (*http.Request, error) {
-	req, err := http.NewRequest("GET", url, nil)
-
-	if err != nil {
-		fmt.Printf("Error making request %s", err)
+	if err := json.Unmarshal(body, &repos); err != nil {
+		fmt.Print("error")
 		os.Exit(1)
 	}
 
-	err = getUserToken()
-
+	prettyJSON, err := json.MarshalIndent(repos, "", " ")
 	if err != nil {
-		fmt.Println("No token found")
-		os.Exit(1)
-	}
-	req.Header.Set("Authorization", "Bearer "+Token)
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-	return req, nil
-}
-
-func getUserToken() error {
-	cmd := exec.Command("gh", "auth", "token")
-
-	output, err := cmd.Output()
-
-	if err != nil {
-		return err
+		fmt.Printf("error indenting %s", err)
 	}
 
-	Token = strings.TrimSpace(string(output))
-
-	return nil
+	fmt.Printf("Your repos: \n%s\n", string(prettyJSON))
 }
