@@ -17,3 +17,12 @@ type Repo struct {
 	Language    string
 	HasIssues   bool
 }
+
+type Issue struct {
+	owner     string
+	repo      string
+	title     string
+	assignees []string
+	milestone int
+	labels    []string
+}

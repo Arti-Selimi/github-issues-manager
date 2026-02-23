@@ -12,8 +12,9 @@ import (
 )
 
 var Token string
+var Username string
 
-func HandlePrivateRepos() {
+func HandlePrivateRepos() error {
 	fmt.Println("Checking if you are already logged in with github...")
 
 	cmd := exec.Command("gh", "auth", "token")
@@ -48,21 +49,21 @@ func HandlePrivateRepos() {
 
 	Token = strings.TrimSpace(string(output))
 
+	return nil
 }
 
 func HandlePublicRepos() {
 	GetUserToken()
-	username := ""
-	if username == "" {
-		fmt.Print("No token for github found, please enter username to continue: ")
+	if Username == "" {
+		fmt.Print("No token for github found, please enter Username to continue: ")
 		scanner := bufio.NewScanner(os.Stdin)
 
 		for scanner.Scan() {
-			username = strings.TrimSpace(string(scanner.Text()))
+			Username = strings.TrimSpace(string(scanner.Text()))
 			break
 		}
 	}
-	req, err := MakeGetRequest(UserRepos, username)
+	req, err := MakeGetRequest(UserRepos, Username)
 	if err != nil {
 		fmt.Printf("request failed %s", err)
 	}
