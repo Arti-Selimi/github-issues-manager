@@ -66,7 +66,7 @@ func MakePostRequest(url, username string) (*http.Request, error) {
 
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
+	req.Header.Set("Content-Type", "application/json")
 	if username == "" {
 		fmt.Print("Username missing, please enter a valid username: ")
 		scanner := bufio.NewScanner(os.Stdin)
@@ -82,7 +82,7 @@ func MakePostRequest(url, username string) (*http.Request, error) {
 		fmt.Println("No token found")
 		os.Exit(1)
 	}
-	req.Header.Set("Authorization", "Bearer + "+Token)
+	req.Header.Set("Authorization", "Bearer "+Token)
 
 	return req, nil
 }
@@ -121,6 +121,10 @@ func MakeIssueBody() {
 	repoRaw, _ := reader.ReadString('\n')
 	repo := strings.TrimSpace(repoRaw)
 
+	fmt.Print("Enter description: ")
+	description, _ := reader.ReadString('\n')
+	body := strings.TrimSpace(description)
+
 	fmt.Print("Enter milestone (number): ")
 	milestoneRaw, _ := reader.ReadString('\n')
 	milestone, err := strconv.Atoi(strings.TrimSpace(milestoneRaw))
@@ -133,11 +137,12 @@ func MakeIssueBody() {
 	Username = strings.TrimSpace(string(output))
 
 	NewIssue = Issue{
-		owner:     Username,
-		repo:      repo,
-		title:     title,
-		assignees: assignees,
-		milestone: milestone,
-		labels:    tags,
+		Owner:     Username,
+		Repo:      repo,
+		Title:     title,
+		Assignees: assignees,
+		Milestone: milestone,
+		Labels:    tags,
+		Body:      body,
 	}
 }

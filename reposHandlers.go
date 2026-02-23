@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"os/exec"
 	"strings"
 )
@@ -32,49 +31,39 @@ func CreateIssue() {
 
 	MakeIssueBody()
 
-	req, err := MakePostRequest(fmt.Sprintf(RepoIssues, Username, NewIssue.repo), Username)
-
+	req, err := MakePostRequest(fmt.Sprintf(RepoIssues, Username, NewIssue.Repo), Username)
 	if err != nil {
 		fmt.Println("error making request")
+		return
 	}
 
 	jsonData, err := json.Marshal(NewIssue)
 	if err != nil {
 		fmt.Println("error marshaling json")
+		return
 	}
 
-	bodyReader := bytes.NewReader(jsonData)
-	req.Body = io.NopCloser(bodyReader)
+	req.Body = io.NopCloser(bytes.NewReader(jsonData))
 	req.ContentLength = int64(len(jsonData))
-
-	fmt.Println(NewIssue)
 
 	client := &http.Client{}
 	resp, err := client.Do(req)
-
 	if err != nil {
-		fmt.Printf("Error making request %s", err)
+		fmt.Printf("Error making request %s\n", err)
+		return
 	}
-
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
-
-	if resp.StatusCode != http.StatusOK {
-		fmt.Printf("Request for repos failed %d", resp.StatusCode)
-	}
-	var repos []Repo
-
-	if err := json.Unmarshal(body, &repos); err != nil {
-		fmt.Print("error")
-		os.Exit(1)
-	}
-
-	prettyJSON, err := json.MarshalIndent(repos, "", " ")
 	if err != nil {
-		fmt.Printf("error indenting %s", err)
+		fmt.Printf("Error reading response body: %s\n", err)
+		return
 	}
 
-	fmt.Printf("Your repos: \n%s\n", string(prettyJSON))
+	if resp.StatusCode != http.StatusCreated {
+		fmt.Printf("Error %d: %s\n", resp.StatusCode, string(body))
+		return
+	}
 
+	fmt.Printf("Success! Issue created.\nResponse: %s\n", string(body))
 }

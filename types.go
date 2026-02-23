@@ -19,10 +19,11 @@ type Repo struct {
 }
 
 type Issue struct {
-	owner     string
-	repo      string
-	title     string
-	assignees []string
-	milestone int
-	labels    []string
+	Owner     string   `json:"owner"`
+	Repo      string   `json:"repo"`
+	Title     string   `json:"title"`
+	Assignees []string `json:"assignees"`
+	Milestone int      `json:"milestone,omitempty"`
+	Labels    []string `json:"labels"`
+	Body      string   `json:"body"`
 }
